@@ -25,9 +25,28 @@ def transform(raw: list[dict]) -> pd.DataFrame:
     return df
 
 @task
+def validate(df: pd.DataFrame) -> pd.DataFrame:
+    assert len(df) > 0, "nenhuma linha após a transformação"
+    assert df["data"].is_unique, "há datas duplicadas"
+    assert df[["compra", "venda"]].notna().all().all(), "há valores nulos"
+    assert (df["venda"] > 0).all(), "há vendas não positivas"
+    assert (df["venda"] >= df["compra"]).all(), "venda menor que compra"
+    return df
+
+@task
 def load(df: pd.DataFrame) -> int:
     con = duckdb.connect("dados.duckdb")
-    con.execute("CREATE OR REPLACE TABLE cotacao_dolar AS SELECT * FROM df")
+    con.execute("""
+        CREATE TABLE IF NOT EXISTS cotacao_dolar (
+            data DATE, compra DOUBLE, venda DOUBLE
+        )
+    """)
+    con.execute("""
+        INSERT INTO cotacao_dolar
+        SELECT data, compra, venda FROM df
+        WHERE data > (SELECT COALESCE(MAX(data), DATE '1900-01-01')
+                      FROM cotacao_dolar)
+    """)
     n = con.execute("SELECT COUNT(*) FROM cotacao_dolar").fetchone()[0]
     con.close()
     return n
@@ -36,8 +55,9 @@ def load(df: pd.DataFrame) -> int:
 def etl_dolar():
     raw = extract()
     df = transform(raw)
+    df = validate(df)
     n = load(df)
-    print(f"{len(raw)} extraídos, {len(df)} transformados, {n} carregados")
+    print(f"{len(raw)} extraídos, {len(df)} validados, {n} na tabela")
 
 if __name__ == "__main__":
     etl_dolar()
