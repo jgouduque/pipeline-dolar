@@ -1,0 +1,7 @@
+dolar_dbt:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ../dados.duckdb
+      threads: 1

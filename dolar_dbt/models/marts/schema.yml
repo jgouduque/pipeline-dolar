@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: dim_calendario
+    columns:
+      - name: data_key
+        tests:
+          - not_null
+          - unique
+
+  - name: fct_cotacao
+    columns:
+      - name: data_key
+        tests:
+          - not_null
+          - unique
+      - name: venda
+        tests:
+          - not_null

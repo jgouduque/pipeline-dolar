@@ -1,0 +1,13 @@
+name: dolar_dbt
+version: '1.0.0'
+profile: dolar_dbt
+
+model-paths: ["models"]
+test-paths: ["tests"]
+
+models:
+  dolar_dbt:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
