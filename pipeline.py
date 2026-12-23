@@ -1,3 +1,8 @@
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import duckdb
 import pandas as pd
 import requests
@@ -9,11 +14,16 @@ URL = (
     "?@di='01-01-2026'&@df='12-31-2026'&$format=json"
 )
 
+PASTA_DBT = Path(__file__).parent / "dolar_dbt"
+DBT = os.path.join(os.path.dirname(sys.executable), "dbt")
+
+
 @task(retries=3, retry_delay_seconds=10)
 def extract() -> list[dict]:
     resp = requests.get(URL, timeout=30)
     resp.raise_for_status()
     return resp.json()["value"]
+
 
 @task
 def transform(raw: list[dict]) -> pd.DataFrame:
@@ -24,6 +34,7 @@ def transform(raw: list[dict]) -> pd.DataFrame:
     df = df.drop_duplicates("data").sort_values("data").reset_index(drop=True)
     return df
 
+
 @task
 def validate(df: pd.DataFrame) -> pd.DataFrame:
     assert len(df) > 0, "nenhuma linha após a transformação"
@@ -32,6 +43,7 @@ def validate(df: pd.DataFrame) -> pd.DataFrame:
     assert (df["venda"] > 0).all(), "há vendas não positivas"
     assert (df["venda"] >= df["compra"]).all(), "venda menor que compra"
     return df
+
 
 @task
 def load(df: pd.DataFrame) -> int:
@@ -51,6 +63,30 @@ def load(df: pd.DataFrame) -> int:
     con.close()
     return n
 
+
+def executar_dbt(comando: str) -> None:
+    resultado = subprocess.run(
+        [DBT, comando, "--profiles-dir", "."],
+        cwd=PASTA_DBT,
+        capture_output=True,
+        text=True,
+    )
+    print(resultado.stdout)
+    if resultado.returncode != 0:
+        print(resultado.stderr)
+        raise RuntimeError(f"dbt {comando} falhou")
+
+
+@task
+def dbt_run() -> None:
+    executar_dbt("run")
+
+
+@task
+def dbt_test() -> None:
+    executar_dbt("test")
+
+
 @flow(log_prints=True)
 def etl_dolar():
     raw = extract()
@@ -58,6 +94,9 @@ def etl_dolar():
     df = validate(df)
     n = load(df)
     print(f"{len(raw)} extraídos, {len(df)} validados, {n} na tabela")
+    dbt_run()
+    dbt_test()
+
 
 if __name__ == "__main__":
     etl_dolar()
