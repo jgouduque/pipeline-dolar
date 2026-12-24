@@ -1,0 +1,8 @@
+.venv/
+.git/
+*.duckdb
+*.duckdb.wal
+__pycache__/
+dolar_dbt/target/
+dolar_dbt/logs/
+.env
