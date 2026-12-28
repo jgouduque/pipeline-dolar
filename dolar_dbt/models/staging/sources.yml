@@ -4,4 +4,4 @@ sources:
   - name: raw
     schema: main
     tables:
-      - name: cotacao_dolar
+      - name: cotacao_moeda

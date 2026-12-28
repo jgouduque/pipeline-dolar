@@ -8,12 +8,27 @@ models:
           - not_null
           - unique
 
+  - name: dim_moeda
+    columns:
+      - name: moeda_key
+        tests:
+          - not_null
+          - unique
+
   - name: fct_cotacao
     columns:
       - name: data_key
         tests:
           - not_null
-          - unique
+          - relationships:
+              to: ref('dim_calendario')
+              field: data_key
+      - name: moeda_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_moeda')
+              field: moeda_key
       - name: venda
         tests:
           - not_null
