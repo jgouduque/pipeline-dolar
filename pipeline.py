@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 import duckdb
@@ -15,7 +16,7 @@ URL_BASE = (
     "CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,"
     "dataFinalCotacao=@dataFinalCotacao)"
     "?@moeda='{moeda}'&@dataInicial='01-01-2026'"
-    "&@dataFinalCotacao='12-31-2026'&$format=json"
+    "&@dataFinalCotacao='{fim}'&$format=json"
 )
 
 PASTA_DBT = Path(__file__).parent / "dolar_dbt"
@@ -24,7 +25,8 @@ DBT = os.path.join(os.path.dirname(sys.executable), "dbt")
 
 @task(retries=3, retry_delay_seconds=10)
 def extract(moeda: str) -> list[dict]:
-    resp = requests.get(URL_BASE.format(moeda=moeda), timeout=30)
+    fim = date.today().strftime("%m-%d-%Y")
+    resp = requests.get(URL_BASE.format(moeda=moeda, fim=fim), timeout=30)
     resp.raise_for_status()
     return resp.json()["value"]
 
