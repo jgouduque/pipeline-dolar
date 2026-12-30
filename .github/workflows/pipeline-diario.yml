@@ -29,6 +29,14 @@ jobs:
       - name: Exportar o modelo estrela
         run: python exportar.py
 
+      - name: Publicar no S3
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+        run: python publicar_s3.py
+
       - name: Guardar os arquivos gerados
         uses: actions/upload-artifact@v4
         with:
