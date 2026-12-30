@@ -22,11 +22,11 @@ arquivos[raw_local] = (
     f"raw/cotacao_moeda/data_execucao={HOJE}/cotacao_moeda.parquet"
 )
 
-# Camada marts: modelo estrela mais recente
+# Camada marts: uma pasta por tabela do modelo estrela
 for tabela in ["dim_calendario", "dim_moeda", "fct_cotacao"]:
     local = PASTA / f"{tabela}.parquet"
     con.execute(f"COPY {tabela} TO '{local}' (FORMAT PARQUET)")
-    arquivos[local] = f"marts/{tabela}.parquet"
+    arquivos[local] = f"marts/{tabela}/{tabela}.parquet"
 
 con.close()
 
